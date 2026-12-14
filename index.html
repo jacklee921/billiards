@@ -102,7 +102,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;j
 }
 @media(max-height:540px) and (orientation:landscape){
   .stage{flex-direction:row;gap:0}
-  #tableTunes{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);width:146px;min-height:152px;flex-direction:column;gap:10px;padding:10px 11px;border-radius:14px;font-size:12px}
+  #tableTunes{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);width:132px;min-height:144px;flex-direction:column;gap:10px;padding:10px 10px;border-radius:14px;font-size:11.5px}
   .tune{gap:4px}.tune-bar{height:20px}.tune-bar:before{height:5px}.tune-bar input{height:22px}
   .tune-bar input::-webkit-slider-thumb{width:14px;height:14px}.tune-sub{font-size:10px}
 }
@@ -1503,7 +1503,7 @@ function resize(){
   let hud=small?clamp(vh*.137,42,68):mobile?67:clamp(vh*.12,64,132);
   let foot=small?clamp(vh*.132,44,69):mobile?124:clamp(vh*.125,78,146);
   let maxH=vh-bar-hud-foot-(stacked?68:0);
-  const maxW=stacked?vw*(mobile?.947:.936):small?Math.min(vw*.936,Math.max(320,vw-324)):Math.min(vw*.936,Math.max(360,vw-560));
+  const maxW=stacked?vw*(mobile?.947:.936):small?Math.min(vw*.936,Math.max(320,vw-296)):Math.min(vw*.936,Math.max(360,vw-560));
   scale=Math.min(maxW/(rotate?620:1116),maxH/(rotate?1116:620));
   scale=Math.max(.1,scale);
   w=scale*(rotate?620:1116);h=scale*(rotate?1116:620);
