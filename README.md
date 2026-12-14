@@ -1,4 +1,4 @@
-# 夜幕台球 · Midnight Pool
+# 滴滴台球 · didi billiards
 
 一款零外部依赖的纯 HTML5 Canvas 台球网页游戏，支持双人对战、人机对战与单人练习模式。
 
