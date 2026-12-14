@@ -70,6 +70,23 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;j
 .scores em{font:italic .48em/1 Georgia,serif;letter-spacing:.045em;color:#dbb476}
 .practice .scores{gap:.5em;font-size:1.95em}
 .practice #p1 .portrait,.practice #p1 .name{display:none}
+.stage{position:relative;flex:none;display:flex;align-items:center;justify-content:center}
+#tableTunes{position:absolute;right:calc(100% + 14px);top:50%;transform:translateY(-50%);width:124px;display:flex;flex-direction:column;gap:14px;padding:12px 11px;border-radius:14px;background:#071514cc;border:1px solid #c6985242;box-shadow:0 10px 26px #0007,inset 0 1px #f3dfb81a;backdrop-filter:blur(6px);z-index:4;pointer-events:auto;font-size:12px}
+.tune{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.tune-head{display:flex;align-items:baseline;justify-content:space-between;color:#e6e2d5;letter-spacing:.04em}
+.tune-head output{color:#f8d28c;font:600 1.08em/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.tune-bar{position:relative;height:18px;display:flex;align-items:center;--pc:50%}
+.tune-bar:before{content:"";pointer-events:none;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:5px;border-radius:10px;background:linear-gradient(90deg,#a5763c 0%,#f8d492 var(--pc),#32403c var(--pc),#293735 100%);box-shadow:inset 0 1px 2px #0008,0 1px #dbdfc91a}
+.tune-bar input{appearance:none;-webkit-appearance:none;width:100%;margin:0;height:20px;background:transparent;position:relative;z-index:1;touch-action:none}
+.tune-bar input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#ffefc5,#eebf72 57%,#bb8239);border:1px solid #e4c788;box-shadow:0 1px 5px #0009,0 0 8px #d9954266;cursor:grab}
+.tune-bar input::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#f6ce87;border:1px solid #fce7b7}
+.tune-sub{display:flex;justify-content:space-between;font-size:10px;color:#8ea39d;letter-spacing:.02em}
+.vertical .stage{flex-direction:column;gap:6px}
+.vertical #tableTunes{position:static;transform:none;width:min(94vw,var(--tableW));flex-direction:row;gap:14px;padding:7px 12px}
+@media(max-width:720px){
+  .stage{flex-direction:column;gap:6px}
+  #tableTunes{position:static;transform:none;width:min(94vw,var(--tableW));flex-direction:row;gap:14px;padding:7px 12px}
+}
 .table-wrap{position:relative;flex:none;width:var(--tableW);height:var(--tableH);isolation:isolate;touch-action:none}
 .table-wrap:before{content:"";position:absolute;inset:1% .35% .4%;box-shadow:0 16px 18px -6px #000b,0 25px 42px -12px #000a,0 4px 18px #000c,0 0 74px #0f080447;border-radius:5%/9%;z-index:-1;background:#150f0b}
 #surface{position:absolute;width:100%;height:100%;pointer-events:none;top:0;left:0}
@@ -263,11 +280,25 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       </div>
     </div>
   </div>
-  <section class="table-wrap" id="tableWrap" aria-label="台球桌">
-    <canvas id="surface"></canvas>
-    <canvas id="game" aria-label="点击或拖动桌面瞄准，按空格击球"></canvas>
-    <div id="notice" role="status" aria-live="polite"></div>
-  </section>
+  <div class="stage">
+    <aside id="tableTunes" aria-label="球台参数调节">
+      <div class="tune">
+        <div class="tune-head"><label for="smoothRange">台呢光滑</label><output id="smoothVal" for="smoothRange">1.0</output></div>
+        <div class="tune-bar" id="smoothWrap" style="--pc:50%"><input id="smoothRange" type="range" min="0.8" max="1.2" step="0.1" value="1.0" aria-label="台呢光滑程度"></div>
+        <div class="tune-sub"><span>0.8 涩</span><span>1.2 滑</span></div>
+      </div>
+      <div class="tune">
+        <div class="tune-head"><label for="pocketRange">袋口尺寸</label><output id="pocketVal" for="pocketRange">1.0</output></div>
+        <div class="tune-bar" id="pocketWrap" style="--pc:0%"><input id="pocketRange" type="range" min="1.0" max="1.5" step="0.1" value="1.0" aria-label="袋口尺寸倍率"></div>
+        <div class="tune-sub"><span>底袋</span><span id="pocketMm">90mm</span></div>
+      </div>
+    </aside>
+    <section class="table-wrap" id="tableWrap" aria-label="台球桌">
+      <canvas id="surface"></canvas>
+      <canvas id="game" aria-label="点击或拖动桌面瞄准，按空格击球"></canvas>
+      <div id="notice" role="status" aria-live="polite"></div>
+    </section>
+  </div>
   <footer>
     <div class="controls">
       <div class="side left">
@@ -307,33 +338,63 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
   const TICK = 1 / 240, EPS = 1e-8;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const pockets = [], rails = [];
-  for (const f of [0, 1]) {
-    const y = v => f ? H - v : v;
-    pockets.push(
-      { x: -7, y: y(-7), r: 15.2 },
-      { x: W / 2, y: y(-16.3), r: 16.3 },
-      { x: W + 7, y: y(-7), r: 15.2 }
-    );
-    for (const g of [0, 1]) {
-      const x = v => g ? W - v : v;
-      function edge(a, b, c, d) {
-        rails.push({ x1: x(a), y1: y(b), x2: x(c), y2: y(d) });
-      }
-      edge(25.6, 0, 477.5, 0);
-      edge(25.6, 0, 8.755, -16.3);
-      edge(0, 25.6, -16.3, 8.755);
-      edge(477.5, 0, 480.3, -16.3);
-      if (!f) edge(0, 25.6, 0, H - 25.6);
-    }
+  let edges = [], tips = [];
+  let smoothness = 1, pocketScale = 1;
+  function pocketGeometry(k = 1) {
+    const scale = clamp(Number(k) || 1, 1, 1.5);
+    const d = 16.3;
+    const cornerMouth = 25.6 * scale;
+    const cornerThroatHalf = 17.7165354 * scale;
+    const cornerJawEnd = cornerThroatHalf * Math.SQRT2 - d;
+    const cornerMid = (cornerJawEnd - d) / 2;
+    const cornerCenter = cornerMid - 3.23;
+    const cornerCupR = Math.hypot(cornerThroatHalf, 3.23 * Math.SQRT2);
+    const cornerDropR = cornerCupR - 3.1;
+    const sideMouthHalf = 22.5 * scale;
+    const sideThroatHalf = 19.7 * scale;
+    const sideCenterY = -d;
+    const sideCupR = sideThroatHalf;
+    const sideDropR = sideThroatHalf - 3.4;
+    return {
+      scale, d, cornerMouth, cornerJawEnd, cornerCenter, cornerCupR, cornerDropR,
+      sideMouthHalf, sideThroatHalf, sideCenterY, sideCupR, sideDropR
+    };
   }
-  const vertices = new Map();
-  const edges = rails.map(({ x1, y1, x2, y2 }) => {
-    const len = Math.hypot(x2 - x1, y2 - y1);
-    vertices.set(x1 + ',' + y1, { x: x1, y: y1 });
-    vertices.set(x2 + ',' + y2, { x: x2, y: y2 });
-    return { x: x1, y: y1, tx: (x2 - x1) / len, ty: (y2 - y1) / len, len };
-  });
-  const tips = [...vertices.values()];
+  function rebuildGeometry(k = 1) {
+    const g0 = pocketGeometry(k);
+    pocketScale = g0.scale;
+    pockets.length = 0;
+    rails.length = 0;
+    for (const f of [0, 1]) {
+      const y = v => f ? H - v : v;
+      pockets.push(
+        { x: g0.cornerCenter, y: y(g0.cornerCenter), r: g0.cornerDropR },
+        { x: W / 2, y: y(g0.sideCenterY), r: g0.sideDropR },
+        { x: W - g0.cornerCenter, y: y(g0.cornerCenter), r: g0.cornerDropR }
+      );
+      for (const g of [0, 1]) {
+        const x = v => g ? W - v : v;
+        function edge(a, b, c, d) {
+          rails.push({ x1: x(a), y1: y(b), x2: x(c), y2: y(d) });
+        }
+        const sm = W / 2 - g0.sideMouthHalf, st = W / 2 - g0.sideThroatHalf;
+        edge(g0.cornerMouth, 0, sm, 0);
+        edge(g0.cornerMouth, 0, g0.cornerJawEnd, -g0.d);
+        edge(0, g0.cornerMouth, -g0.d, g0.cornerJawEnd);
+        edge(sm, 0, st, -g0.d);
+        if (!f) edge(0, g0.cornerMouth, 0, H - g0.cornerMouth);
+      }
+    }
+    const vertices = new Map();
+    edges = rails.map(({ x1, y1, x2, y2 }) => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      vertices.set(x1 + ',' + y1, { x: x1, y: y1 });
+      vertices.set(x2 + ',' + y2, { x: x2, y: y2 });
+      return { x: x1, y: y1, tx: (x2 - x1) / len, ty: (y2 - y1) / len, len };
+    });
+    tips = [...vertices.values()];
+  }
+  rebuildGeometry(1);
   const homes = [{ x: 250, y: 250 }];
   const slots = [1, 10, 2, 3, 8, 13, 14, 6, 11, 4, 5, 12, 7, 15, 9];
   for (let col = 0, i = 0; col < 5; col++) {
@@ -370,8 +431,8 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
   }
   function borders(out, a) {
     const { x, y, vx, vy } = a;
-    if (Math.min(x, W - x) > 18 + Math.abs(vx) * out.time &&
-        Math.min(y, H - y) > 18 + Math.abs(vy) * out.time) return;
+    if (Math.min(x, W - x) > 30 + Math.abs(vx) * out.time &&
+        Math.min(y, H - y) > 30 + Math.abs(vy) * out.time) return;
     for (let i = 0; i < pockets.length; i++) {
       const p = pockets[i];
       circle(out, a, null, x - p.x, y - p.y, vx, vy, p.r, 'pocket', i);
@@ -407,12 +468,14 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
   function cloth(b, dt) {
     // sx and sy are the rolling velocities corresponding to the ball's
     // angular velocity. While sliding, friction acts on the contact point.
+    const f = 1 / (smoothness * smoothness);
+    const aSlide = 460 * f;
     const dx = b.sx - b.vx, dy = b.sy - b.vy;
     const slip = Math.sqrt(dx * dx + dy * dy);
-    const slide = Math.min(dt, slip / (3.5 * 460));
-    b.spin = Math.sign(b.spin) * Math.max(0, Math.abs(b.spin) - 95 * dt);
+    const slide = Math.min(dt, slip / (3.5 * aSlide));
+    b.spin = Math.sign(b.spin) * Math.max(0, Math.abs(b.spin) - 95 * f * dt);
     if (slip > EPS) {
-      const factor = 460 * slide / slip;
+      const factor = aSlide * slide / slip;
       b.vx += dx * factor;
       b.vy += dy * factor;
       b.sx -= 2.5 * dx * factor;
@@ -420,7 +483,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       if (slide >= dt) return;
     }
     const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-    const next = speed - (50 + 0.06 * speed) * (dt - slide);
+    const next = speed - (50 * f + 0.06 * f * speed) * (dt - slide);
     if (next <= 0.3) {
       b.vx = b.vy = b.sx = b.sy = b.spin = 0;
     } else {
@@ -622,14 +685,26 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       snapshot.balls.forEach((b, i) => Object.assign(balls[i], b));
       remainder = snapshot.remainder || 0;
     }
+    function setSmoothness(v) {
+      smoothness = clamp(Number(v) || 1, 0.8, 1.2);
+      return smoothness;
+    }
+    function setPocketScale(k) {
+      rebuildGeometry(k);
+      return pocketScale;
+    }
+    function getSettings() {
+      return { smoothness, pocketScale };
+    }
     const game = {
       balls, rack, shoot, step, moving: () => balls.some(moving),
-      placeCue, canPlace, predict, save, load, onEvent: null
+      placeCue, canPlace, predict, save, load, onEvent: null,
+      setSmoothness, setPocketScale, getSettings
     };
     rack();
     return game;
   }
-  root.PoolPhysics = { create, pockets, rails, R, W, H };
+  root.PoolPhysics = { create, pockets, rails, pocketGeometry, R, W, H };
 })(globalThis);
 
 ;
@@ -1054,11 +1129,14 @@ function stops(gr,s){
   }
   return gr;
 }
-function drawSurface(c,scale){
+let woodTex,weaveTex;
+function drawSurface(c,scale,pocketScale=1){
   let ctx=c.getContext('2d'),q=ctx;
+  const pg=g.PoolPhysics.pocketGeometry(pocketScale);
   c.width=Math.round(TW*scale);c.height=Math.round(TH*scale);
   q.setTransform(c.width/TW,0,0,c.height/TH,58*c.width/TW,56*c.height/TH);
-  const wood=texture(2250,208,true),weave=texture(500,500);
+  const wood=woodTex||(woodTex=texture(2250,208,true));
+  const weave=weaveTex||(weaveTex=texture(500,500));
   const lg=(x,y,X,Y,...s)=>stops(q.createLinearGradient(x,y,X,Y),s),
         rg=(x,y,r,...s)=>stops(q.createRadialGradient(x,y,0,x,y,r),s);
   const fill=(color)=>{q.fillStyle=color;q.fill()};
@@ -1113,27 +1191,29 @@ function drawSurface(c,scale){
     circle(x,y,2.05,lg(x-2,y-1,x+2,y+1,'#ffe8b3','#b2834b','#704521'));
     line([x-1.2,y+.9,x+1.2,y-.9],false);stroke('#50341b',.7);
   }
+  const cw=Math.max(35,pg.cornerMouth+6);
   pairs((x,y)=>{
     // Cast corner fittings with a soft burnished brass finish
-    q.beginPath();q.moveTo(35,-MY);q.lineTo(-3,-MY);q.arcTo(-MX,-MY,-MX,-3,52);q.lineTo(-MX,35);q.lineTo(-20,35);q.lineTo(35,-20);q.closePath();
+    q.beginPath();q.moveTo(cw,-MY);q.lineTo(-3,-MY);q.arcTo(-MX,-MY,-MX,-3,52);q.lineTo(-MX,cw);q.lineTo(-20,cw);q.lineTo(cw,-20);q.closePath();
     fill(lg(-50,12,12,-50,'#61411f','#c19255','#f1d096','#b28249','#e7bd7f','#ae793d','#815327'));stroke('#221408',1.5);
     q.save();q.clip();
-    rect(-MX-1,-MY-1,MX+38,MY+38,rg(1,1,57,[0,'#160900ff'],[.54,'#2c1606c9'],[.61,'#ebbd7c35'],[.72,'#79522f38'],[.87,'#cf965608'],[.92,'#ffffcc80'],[.96,'#ffda95a3'],[1,'#5c381faa']));
+    rect(-MX-1,-MY-1,MX+cw+3,MY+cw+3,rg(1,1,57,[0,'#160900ff'],[.54,'#2c1606c9'],[.61,'#ebbd7c35'],[.72,'#79522f38'],[.87,'#cf965608'],[.92,'#ffffcc80'],[.96,'#ffda95a3'],[1,'#5c381faa']));
     clad(1);
-    q.beginPath();q.moveTo(35,-MY+5);q.lineTo(-3,-MY+5);q.arcTo(-MX+5,-MY+5,-MX+5,-3,47);q.lineTo(-MX+5,35);
+    q.beginPath();q.moveTo(cw,-MY+5);q.lineTo(-3,-MY+5);q.arcTo(-MX+5,-MY+5,-MX+5,-3,47);q.lineTo(-MX+5,cw);
     stroke('#754d2a',1.1);q.translate(.85,.85);stroke('#ffe0a5c9',.7);
     q.restore();
-    line([-MX+1,32,-20,32],false);stroke('#382313aa',1);line([-MX+1,31,-20,31],false);stroke('#ffde97',.7);
-    screw(-MX+16,21);
-    line([32,-MY+1,32,-20],false);stroke('#382313aa',1);line([31,-MY+1,31,-20],false);stroke('#ffde97',.7);
-    screw(21,-MY+16);
+    line([-MX+1,cw-3,-20,cw-3],false);stroke('#382313aa',1);line([-MX+1,cw-4,-20,cw-4],false);stroke('#ffde97',.7);
+    screw(-MX+16,cw-14);
+    line([cw-3,-MY+1,cw-3,-20],false);stroke('#382313aa',1);line([cw-4,-MY+1,cw-4,-20],false);stroke('#ffde97',.7);
+    screw(cw-14,-MY+16);
   });
+  const sw=Math.max(35,pg.sideThroatHalf+12);
   centers((y)=>{
-    round(-35,-MY,70,MY-20,2,lg(-35,0,35,0,'#6a4422','#e9c484','#ab7840','#f3d29d','#cb9e60','#80562b','#dbb475'));stroke('#21160c',1.1);
-    q.save();q.clip();rect(-36,-MY-1,72,MY-19,lg(0,-MY-1,0,-20,[0,'#170a00ab'],[.11,'#ffefbfa8'],[.26,'#cb946314'],[.83,'#4a2b155c'],[1,'#321e0de8']));
+    round(-sw,-MY,sw*2,MY-20,2,lg(-sw,0,sw,0,'#6a4422','#e9c484','#ab7840','#f3d29d','#cb9e60','#80562b','#dbb475'));stroke('#21160c',1.1);
+    q.save();q.clip();rect(-sw-1,-MY-1,sw*2+2,MY-19,lg(0,-MY-1,0,-20,[0,'#170a00ab'],[.11,'#ffefbfa8'],[.26,'#cb946314'],[.83,'#4a2b155c'],[1,'#321e0de8']));
     clad(1);q.restore();
-    rect(-34,-MY+5,68,.9,'#855927');rect(-34,-MY+6,68,.7,'#ffe6ad');
-    for(let i of [-1,1]){rect(i*32-.55,-MY+1,1,MY-23,'#785328');rect(i*31-.5,-MY+1,1,MY-23,'#ffe2a1ba');screw(i*25,-MY+15)}
+    rect(-sw+1,-MY+5,sw*2-2,.9,'#855927');rect(-sw+1,-MY+6,sw*2-2,.7,'#ffe6ad');
+    for(let i of [-1,1]){rect(i*(sw-3)-.55,-MY+1,1,MY-23,'#785328');rect(i*(sw-4)-.5,-MY+1,1,MY-23,'#ffe2a1ba');screw(i*(sw-10),-MY+15)}
   });
   // Pocket leather surrounds and stitched welt on the rail side
   function collar(x,y,r){
@@ -1141,8 +1221,8 @@ function drawSurface(c,scale){
     circle(x,y,r+5.8);stroke('#906c48af',.8);
     q.setLineDash([1.6,2]);circle(x,y,r+4.1);stroke('#cfa67390',.8);q.setLineDash([]);
   }
-  pairs(()=>collar(-7,-7,18.3));
-  centers(()=>collar(0,-16.3,19.7));
+  pairs(()=>collar(pg.cornerCenter,pg.cornerCenter,pg.cornerCupR));
+  centers(()=>collar(0,pg.sideCenterY,pg.sideCupR));
   // Felt. The slightly uneven pool of light is baked into the weave.
   round(-20.5,-20.5,1041,541,22,'#00372c');stroke('#170d08',2.5);
   q.save();q.translate(500,250);q.scale(1,.76);
@@ -1154,8 +1234,9 @@ function drawSurface(c,scale){
   q.beginPath();q.moveTo(250,0);q.lineTo(250,500);stroke('#d9fff042',1.15);
   for(let x of [250,700]){circle(x,250,2.8,'#e1fff187');stroke('#10352955',.7)}
   // Shades cast by the cushion lips
+  const cShadow=Math.max(12,pg.cornerMouth-6), sShadow=pg.sideMouthHalf-2.5;
   sides((L,i)=>{
-    const parts=L===W?[[19,480],[520,981]]:[[19,481]];
+    const parts=L===W?[[cShadow,500-sShadow],[500+sShadow,W-cShadow]]:[[cShadow,H-cShadow]];
     for(let [a,b] of parts){
       rect(a,0,b-a,25,lg(0,0,0,25,[0,'#001b17a3'],[.15,'#002b236b'],[.42,'#00261d29'],[1,'#00251900']));
     }
@@ -1166,11 +1247,13 @@ function drawSurface(c,scale){
     circle(x,y,r,rg(x+1,y+1,r,'#030505','#020303','#060607','#100f0e'));stroke('#100d09',1.3);
     q.beginPath();q.arc(x,y,r-.8,.2,2.4);stroke('#79725a57',1.05);
   }
-  pairs(()=>hole(-7,-7,18.3));
-  centers(()=>hole(0,-16.3,19.7));
+  pairs(()=>hole(pg.cornerCenter,pg.cornerCenter,pg.cornerCupR));
+  centers(()=>hole(0,pg.sideCenterY,pg.sideCupR));
+  const cLeft=pg.cornerMouth-pg.cornerJawEnd, sTaper=pg.sideMouthHalf-pg.sideThroatHalf;
+  const smL=500-pg.sideMouthHalf, smR=500+pg.sideMouthHalf;
   sides((L,i)=>{
-    // Cushion bevel, nose and mitred jaws (90 mm corner throat, 100 mm side throat)
-    for(let [a,b,left,right] of L===W?[[25.6,477.5,16.845,2.8],[522.5,974.4,2.8,16.845]]:[[25.6,474.4,16.845,16.845]]){
+    // Cushion bevel, nose and mitred jaws
+    for(let [a,b,left,right] of L===W?[[pg.cornerMouth,smL,cLeft,sTaper],[smR,W-pg.cornerMouth,sTaper,cLeft]]:[[pg.cornerMouth,H-pg.cornerMouth,cLeft,cLeft]]){
       const l=a-left,h=b+right;
       q.save();
       q.beginPath();q.moveTo(l,-20.5);q.lineTo(l,-16.3);q.lineTo(a-1.2,-1.25);
@@ -1236,13 +1319,15 @@ g.PoolArt={drawSurface,cue};
   const direction = (from,to) => Math.atan2(to.y-from.y, to.x-from.x);
   // Approximate inverse of the slide-then-roll model. Work in squared speeds
   // so that the losses from each leg can be accumulated before solving for power.
-  const launch2 = (d,end2) => Math.min(end2 + 920*d, 1.69*end2 + 225*d);
+  const launch2 = (d,end2,f=1) => Math.min(end2 + 920*f*d, 1.69*end2 + 225*f*d);
   const toPower = speed => (Math.sqrt(1120**2 + 5040*(speed-65))-1120)/2520;
 
   function plan(game, targets, inHand) {
     const balls = game.balls.filter(b => b.id && !b.sunk);
     const own = balls.filter(b => targets.includes(b.id));
     const cue = game.balls[0];
+    const cfg = game.getSettings ? game.getSettings() : { smoothness: 1, pocketScale: 1 };
+    const fric = 1 / (cfg.smoothness * cfg.smoothness);
     let best = null;
 
     // Minkowski expansion by one ball diameter, including the path endpoints.
@@ -1279,8 +1364,8 @@ g.PoolArt={drawSurface,cue};
       if (reach < .05 || alignment < .4 || !clear(from,ghost,b)) return;
       // The normal component transfers to the object ball. Leave some speed
       // in reserve so that it reaches a pocket even on a thinner cut.
-      const impact2 = launch2(travel, 195**2) / (.98*alignment)**2;
-      const speed = Math.sqrt(launch2(reach, impact2));
+      const impact2 = launch2(travel, 195**2, fric) / (.98*alignment)**2;
+      const speed = Math.sqrt(launch2(reach, impact2, fric));
       const score = .86*reach + .94*travel + 680*(1-alignment) + difficulty;
       consider(from, ghost, score, toPower(speed), 1.68 + .0064*reach + .0016*travel);
     }
@@ -1382,7 +1467,7 @@ const BREAK=90;
 let mode='players',turn=0,round=1,scores=[0,0],shots=0,angle=0,power=BREAK,spin={x:0,y:0};
 let phase='ready',inHand=false,canMove=false,aimGuide=true,sound=true,history=[],shot,handPos;
 let effects=[],animation=0,clock=0,prevTS=0,drawNeeded=true,ai=null,drag=null,notifyUntil=0,dialog=null;
-let scale=1,rotate=false,w=0,h=0,marginX=0,marginY=0;
+let scale=1,rotate=false,w=0,h=0,marginX=0,marginY=0,surfaceBacking=2,smoothness=1,pocketScale=1;
 const isPC=()=>mode==='bot'&&turn===1;
 const myTurn=()=>phase==='ready'&&!isPC();
 const playerName=i=>mode==='solo'?'你':mode==='bot'?(i?'电脑':'你'):'玩家 '+(i+1);
@@ -1394,11 +1479,13 @@ const legal=id=>isOpen()||targets(turn).includes(id);
 function resize(){
   const vw=innerWidth, vh=innerHeight, mobile=vw<=520, small=vh<=540&&vh<vw;
   rotate=vh>vw*1.18;
+  const stacked=rotate||vw<=720;
   let bar=small?clamp(vh*.095,30,50):mobile?55:clamp(vh*.086,49,96);
   let hud=small?clamp(vh*.137,42,68):mobile?67:clamp(vh*.12,64,132);
   let foot=small?clamp(vh*.132,44,69):mobile?124:clamp(vh*.125,78,146);
-  let maxH=vh-bar-hud-foot;
-  scale=Math.min(vw*(mobile?.947:.936)/(rotate?620:1116),maxH/(rotate?1116:620));
+  let maxH=vh-bar-hud-foot-(stacked?60:0);
+  const maxW=stacked?vw*(mobile?.947:.936):Math.min(vw*.936,Math.max(320,vw-296));
+  scale=Math.min(maxW/(rotate?620:1116),maxH/(rotate?1116:620));
   scale=Math.max(.1,scale);
   w=scale*(rotate?620:1116);h=scale*(rotate?1116:620);
   const s=clamp(Math.min(vw/860,vh/882),.83,1.27);
@@ -1408,8 +1495,8 @@ function resize(){
   prop('tableW',w);prop('tableH',h);prop('barH',bar);prop('scoreH',hud);prop('footerH',foot);prop('s',s);prop('m',m);
   const tw=1116*scale,th=620*scale;
   base.style.cssText='width:'+tw+'px;height:'+th+'px;top:50%;left:50%;transform:translate(-50%,-50%) rotate('+(rotate?-90:0)+'deg)';
-  const backing=clamp(Math.ceil(scale*(devicePixelRatio||1)*1.2),2,3);
-  if(base.width!==1116*backing)PoolArt.drawSurface(base,backing);
+  surfaceBacking=clamp(Math.ceil(scale*(devicePixelRatio||1)*1.2),2,3);
+  if(base.width!==1116*surfaceBacking)PoolArt.drawSurface(base,surfaceBacking,pocketScale);
   marginX=(vw-w)/2; marginY=(vh-h)/2;
   canvas.style.cssText='position:absolute;width:'+vw+'px;height:'+vh+'px;left:'+(-marginX)+'px;top:'+(-marginY)+'px;pointer-events:none';
   const dpr=Math.min(Math.max(1.5,devicePixelRatio||1),2.5,Math.sqrt(8500000/(vw*vh)));
@@ -1798,6 +1885,25 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();setPower(power+(e.key==='ArrowUp'?1:-1))}
 });
+function setSmoothness(v){
+  smoothness=Math.round(clamp(v,.8,1.2)*10)/10;
+  game.setSmoothness(smoothness);
+  $('smoothRange').value=smoothness.toFixed(1);
+  $('smoothVal').value=smoothness.toFixed(1);
+  $('smoothWrap').style.setProperty('--pc',((smoothness-.8)/.4*100)+'%');
+}
+function setPocketScale(v){
+  pocketScale=Math.round(clamp(v,1,1.5)*10)/10;
+  game.setPocketScale(pocketScale);
+  $('pocketRange').value=pocketScale.toFixed(1);
+  $('pocketVal').value=pocketScale.toFixed(1);
+  $('pocketMm').textContent=Math.round(90*pocketScale)+'mm';
+  $('pocketWrap').style.setProperty('--pc',((pocketScale-1)/.5*100)+'%');
+  PoolArt.drawSurface(base,surfaceBacking,pocketScale);
+  drawNeeded=true;
+}
+$('smoothRange').oninput=e=>setSmoothness(+e.target.value);
+$('pocketRange').oninput=e=>setPocketScale(+e.target.value);
 $('power').oninput=e=>setPower(+e.target.value);
 $('shootBtn').onclick=()=>fire();
 $('undoBtn').onclick=()=>{A.tap();undo()};
