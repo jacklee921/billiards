@@ -29,8 +29,9 @@ header:after{position:absolute;content:"";bottom:0;left:2%;width:96%;height:1px;
 .brand,nav,nav button,.player,.nameline,.targets,.scores,.round,.controls,.side,.fire,.strength,#hint{display:flex;align-items:center}
 .brand{gap:.68em;color:var(--gold);font-size:calc(16 * var(--s))}
 .logo{width:4em;height:3.25em;filter:drop-shadow(0px 2px 3px #0007)}
-h1{font-family:var(--song);font-weight:700;font-size:1.6em;letter-spacing:.19em;color:#f6e5bf;line-height:1.14;text-shadow:0 1px 3px #0006}
-.brand-en{font-family:Georgia,serif;font-size:.62em;letter-spacing:.231em;color:#d2ad74;margin-top:.32em;line-height:1.15}
+.brand-text{display:inline-flex;flex-direction:column}
+h1{font-family:var(--song);font-weight:700;font-size:1.6em;letter-spacing:.19em;margin-right:-.19em;color:#f6e5bf;line-height:1.14;text-shadow:0 1px 3px #0006}
+.brand-en{font-family:Georgia,serif;font-size:.82em;letter-spacing:0;color:#d2ad74;margin-top:.22em;line-height:1.15;display:flex;justify-content:space-between;width:100%}
 nav{gap:1.25em;font-size:calc(15 * var(--s));color:#dfdfd4}
 nav .sep{height:1.45em;margin:0 .35em}
 .sep{width:1px;background:var(--line);flex-shrink:0;height:1.7em;display:block}
@@ -163,7 +164,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
   .side{gap:.9em}.fire{gap:1.15em}#hint{font-size:12px}
 }
 @media(max-width:520px){
-  .brand{gap:5px;font-size:12px}nav{font-size:13px;gap:4px}.logo{width:3.5em}.brand-en{font-size:7px}
+  .brand{gap:5px;font-size:12px}nav{font-size:13px;gap:4px}.logo{width:3.5em}
   .head-inner{width:95%}nav .sep{display:none}#modeBtn{gap:.3em;border:0;padding:0 .3em}#modeBtn .ui:first-child{display:none}
   #scoreboard{width:94vw;font-size:11px}.player{gap:0}.portrait{display:none}.name{font-size:1.27em}
   .targets{gap:.24em}.target{width:clamp(13px,4.3vw,21px);height:clamp(13px,4.3vw,21px)}
@@ -197,7 +198,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
   .fire{gap:.8em}.head-inner{width:94%}
 }
 @media(max-width:359px){
-  .brand{font-size:10px}.brand-en{font-size:6px}
+  .brand{font-size:10px}
   .logo{width:3em}nav{font-size:12px;gap:0}#scoreboard{font-size:10px}
   .target{width:4.1vw;height:4.1vw}#hint{font-size:10px;letter-spacing:0}
   .side{gap:.6em}
@@ -256,7 +257,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
   <div class="head-inner">
     <div class="brand">
       <svg class="logo" viewBox="0 0 80 60"><use href="#crest"/></svg>
-      <div><h1>滴滴台球</h1><div class="brand-en">didi billiards</div></div>
+      <div class="brand-text"><h1>滴滴台球</h1><div class="brand-en" aria-label="didi billiards"><span>d</span><span>i</span><span>d</span><span>i</span><span>&nbsp;</span><span>b</span><span>i</span><span>l</span><span>l</span><span>i</span><span>a</span><span>r</span><span>d</span><span>s</span></div></div>
     </div>
     <nav aria-label="游戏菜单">
       <button id="modeBtn" aria-label="选择游戏模式" aria-haspopup="dialog"><svg class="ui"><use id="modeIcon" href="#players"/></svg><span id="modeName">双人对战</span><svg class="ui down"><use href="#chevron"/></svg></button>
