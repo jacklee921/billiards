@@ -409,10 +409,10 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
     // angular velocity. While sliding, friction acts on the contact point.
     const dx = b.sx - b.vx, dy = b.sy - b.vy;
     const slip = Math.sqrt(dx * dx + dy * dy);
-    const slide = Math.min(dt, slip / (3.5 * 680));
-    b.spin = Math.sign(b.spin) * Math.max(0, Math.abs(b.spin) - 130 * dt);
+    const slide = Math.min(dt, slip / (3.5 * 460));
+    b.spin = Math.sign(b.spin) * Math.max(0, Math.abs(b.spin) - 95 * dt);
     if (slip > EPS) {
-      const factor = 680 * slide / slip;
+      const factor = 460 * slide / slip;
       b.vx += dx * factor;
       b.vy += dy * factor;
       b.sx -= 2.5 * dx * factor;
@@ -420,8 +420,8 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       if (slide >= dt) return;
     }
     const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-    const next = speed - (105 + 0.045 * speed) * (dt - slide);
-    if (next <= 0.5) {
+    const next = speed - (50 + 0.06 * speed) * (dt - slide);
+    if (next <= 0.3) {
       b.vx = b.vy = b.sx = b.sy = b.spin = 0;
     } else {
       b.sx = b.vx *= next / speed;
@@ -455,7 +455,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       if (![angle, power, side, top].every(Number.isFinite) ||
           cue.sunk || balls.some(moving) || power <= 0) return false;
       const p = Math.min(power, 1);
-      const speed = 75 + p * (1350 + p * 1450);
+      const speed = 65 + p * (1120 + p * 1260);
       cue.vx = Math.cos(angle) * speed;
       cue.vy = Math.sin(angle) * speed;
       const roll = clamp(top, -1, 1) * 1.35;
@@ -800,9 +800,9 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
     const len=Math.hypot(...q);
     for (let i=0;i<4;i++) q[i]/=len;
     state.q=q;
-    if (speed<55) {
+    if (speed<35) {
       if (!state.sign) state.sign=q[3]<0?-1:1;
-      const t=speed/55, k=t*t*(3-2*t);
+      const t=speed/35, k=t*t*(3-2*t);
       const v=[k*q[0],k*q[1],k*q[2],k*q[3]+state.sign*(1-k)];
       const m=Math.hypot(...v);
       state.view=m>1e-6?v.map(x=>x/m):identity;
@@ -1236,8 +1236,8 @@ g.PoolArt={drawSurface,cue};
   const direction = (from,to) => Math.atan2(to.y-from.y, to.x-from.x);
   // Approximate inverse of the slide-then-roll model. Work in squared speeds
   // so that the losses from each leg can be accumulated before solving for power.
-  const launch2 = (d,end2) => Math.min(end2 + 1360*d, 1.69*end2 + 415*d);
-  const toPower = speed => (Math.sqrt(1350**2 + 5800*(speed-75))-1350)/2900;
+  const launch2 = (d,end2) => Math.min(end2 + 920*d, 1.69*end2 + 225*d);
+  const toPower = speed => (Math.sqrt(1120**2 + 5040*(speed-65))-1120)/2520;
 
   function plan(game, targets, inHand) {
     const balls = game.balls.filter(b => b.id && !b.sunk);
@@ -1279,7 +1279,7 @@ g.PoolArt={drawSurface,cue};
       if (reach < .05 || alignment < .4 || !clear(from,ghost,b)) return;
       // The normal component transfers to the object ball. Leave some speed
       // in reserve so that it reaches a pocket even on a thinner cut.
-      const impact2 = launch2(travel, 243**2) / (.98*alignment)**2;
+      const impact2 = launch2(travel, 195**2) / (.98*alignment)**2;
       const speed = Math.sqrt(launch2(reach, impact2));
       const score = .86*reach + .94*travel + 680*(1-alignment) + difficulty;
       consider(from, ghost, score, toPower(speed), 1.68 + .0064*reach + .0016*travel);
@@ -1726,7 +1726,7 @@ function frame(time){
       if(animation>=.34)strike();
     }else if(phase==='rolling'){
       const before=game.balls.map(b=>[b.x,b.y]);
-      game.step(dt*1.17);
+      game.step(dt*1.05);
       for(const b of game.balls)if(!b.sunk)B.roll(b,b.x-before[b.id][0],b.y-before[b.id][1]);
       drawNeeded=true;
       if(!game.moving()&&!effects.length)finish();
