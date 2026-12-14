@@ -100,6 +100,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;j
   .tune{gap:5px}.tune-bar{height:22px}.tune-bar:before{height:6px}.tune-bar input{height:24px}
   .tune-bar input::-webkit-slider-thumb{width:16px;height:16px}.tune-sub{font-size:11px}
 }
+@media(max-height:540px) and (orientation:landscape){
+  .stage{flex-direction:row;gap:0}
+  #tableTunes{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);width:146px;min-height:152px;flex-direction:column;gap:10px;padding:10px 11px;border-radius:14px;font-size:12px}
+  .tune{gap:4px}.tune-bar{height:20px}.tune-bar:before{height:5px}.tune-bar input{height:22px}
+  .tune-bar input::-webkit-slider-thumb{width:14px;height:14px}.tune-sub{font-size:10px}
+}
 .table-wrap{position:relative;flex:none;width:var(--tableW);height:var(--tableH);isolation:isolate;touch-action:none}
 .table-wrap:before{content:"";position:absolute;inset:1% .35% .4%;box-shadow:0 16px 18px -6px #000b,0 25px 42px -12px #000a,0 4px 18px #000c,0 0 74px #0f080447;border-radius:5%/9%;z-index:-1;background:#150f0b}
 #surface{position:absolute;width:100%;height:100%;pointer-events:none;top:0;left:0}
@@ -1492,12 +1498,12 @@ const legal=id=>isOpen()||targets(turn).includes(id);
 function resize(){
   const vw=innerWidth, vh=innerHeight, mobile=vw<=520, small=vh<=540&&vh<vw;
   rotate=vh>vw*1.18;
-  const stacked=rotate||vw<=960;
+  const stacked=rotate||(!small&&vw<=960);
   let bar=small?clamp(vh*.095,30,50):mobile?55:clamp(vh*.086,49,96);
   let hud=small?clamp(vh*.137,42,68):mobile?67:clamp(vh*.12,64,132);
   let foot=small?clamp(vh*.132,44,69):mobile?124:clamp(vh*.125,78,146);
   let maxH=vh-bar-hud-foot-(stacked?68:0);
-  const maxW=stacked?vw*(mobile?.947:.936):Math.min(vw*.936,Math.max(360,vw-560));
+  const maxW=stacked?vw*(mobile?.947:.936):small?Math.min(vw*.936,Math.max(320,vw-324)):Math.min(vw*.936,Math.max(360,vw-560));
   scale=Math.min(maxW/(rotate?620:1116),maxH/(rotate?1116:620));
   scale=Math.max(.1,scale);
   w=scale*(rotate?620:1116);h=scale*(rotate?1116:620);
