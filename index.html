@@ -73,6 +73,11 @@ body:not(.practice) .player:not(.active){opacity:.54}
 .target{position:relative;display:block;width:1.42em;height:1.42em;border-radius:100%;background:#050d0d;box-shadow:0px 1px 2px #ffffff18,0 2px 4px #0006,inset 0 2px 5px #000}
 .target canvas{width:100%;height:100%;transition:opacity .3s,transform .3s}
 .target.gone canvas{opacity:0;transform:scale(.45)}
+.target.next{outline:1px solid #efc275;outline-offset:2px}
+.chase .round{letter-spacing:0}
+.chase .round:before,.chase .round:after{display:none}
+.chase .target{width:min(1.25em,2.25vw);height:min(1.25em,2.25vw)}
+.chase .targets{gap:.18em}
 #centerScore{position:absolute;left:50%;transform:translateX(-50%);text-align:center;display:flex;align-items:center;flex-direction:column;gap:.27em}
 .round{color:#dac39c;font-size:.83em;letter-spacing:.14em;gap:.95em;justify-content:center;white-space:nowrap}
 .round:before,.round:after{content:"";height:1px;width:2.7em;background:linear-gradient(90deg,transparent,#cfac70a3)}
@@ -435,6 +440,13 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
     }
   }
 
+  const nineHomes = [{ x: 250, y: 250 }];
+  const nineRows = [[1], [3, 4], [5, 9, 6], [7, 8], [2]];
+  const nineStep = Math.sqrt(3) / 2 * (D + 0.03);
+  nineRows.forEach((row, col) => row.forEach((id, i) => {
+    nineHomes[id] = { x: 700 + (col - 2) * nineStep, y: 250 + (i - (row.length - 1) / 2) * (D + 0.03) };
+  }));
+
   // The preview and the game use the same swept-circle tests. A fast shot
   // can cross a whole ball in one display frame without missing a collision.
   function circle(out, a, b, rx, ry, vx, vy, radius, kind, index) {
@@ -520,11 +532,30 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
 
   function create() {
     const balls = Array.from({ length: 16 }, (_, id) => ({ id }));
-    let remainder = 0;
+    let remainder = 0, rackHomes = homes;
     const contact = {};
-    function rack() {
-      balls.forEach((b, i) => rest(b, homes[i].x, homes[i].y));
+    function rack(count = 15) {
+      rackHomes = count === 9 ? nineHomes : homes;
+      balls.forEach((b, i) => {
+        const home = rackHomes[i];
+        rest(b, home ? home.x : 0, home ? home.y : 0);
+        b.sunk = !home;
+      });
       remainder = 0;
+    }
+    function spotNine() {
+      for (const dir of [1, -1]) {
+        // On the long string, use the closest legal point behind the spot first.
+        for (let offset = 0; offset <= W; offset += 0.5) {
+          const x = nineHomes[9].x + dir * offset, y = nineHomes[9].y;
+          if (x < R || x > W - R) break;
+          if (canPlace(x, y) && (balls[0].sunk || Math.hypot(x - balls[0].x, y - balls[0].y) >= D)) {
+            rest(balls[9], x, y);
+            return true;
+          }
+        }
+      }
+      return false;
     }
     function canPlace(x, y) {
       if (!(x >= R && x <= W - R && y >= R && y <= H - R)) return false;
@@ -579,7 +610,8 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       }
     }
     function isRacked(b) {
-      return !b.id || (!b.sunk && b.x === homes[b.id].x && b.y === homes[b.id].y);
+      const home = rackHomes[b.id];
+      return !b.id || (home ? !b.sunk && b.x === home.x && b.y === home.y : b.sunk);
     }
     // The opening break compresses many balls simultaneously. A short
     // spring solve gives the whole rack time to respond to that pressure.
@@ -588,7 +620,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       const pairs = [];
       for (const a of balls) {
         for (const b of balls) {
-          if (a.id < b.id && Math.hypot(a.x - b.x, a.y - b.y) < D + 12) {
+          if (a.id < b.id && !a.sunk && !b.sunk && Math.hypot(a.x - b.x, a.y - b.y) < D + 12) {
             pairs.push({ a, b, touching: false });
           }
         }
@@ -724,7 +756,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
     }
     const game = {
       balls, rack, shoot, step, moving: () => balls.some(moving),
-      placeCue, canPlace, predict, save, load, onEvent: null,
+      placeCue, canPlace, spotNine, predict, save, load, onEvent: null,
       setSmoothness, setPocketScale, getSettings
     };
     rack();
@@ -1485,12 +1517,20 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const TAU=Math.PI*2,R=PoolPhysics.R,B=PoolBalls,A=PoolAudio,game=PoolPhysics.create();
 const wrap=$('tableWrap'), canvas=$('game'), base=$('surface'), q=canvas.getContext('2d'),root=document.documentElement;
 const cue=game.balls[0], groups=[[1,2,3,4,5,6,7],[9,10,11,12,13,14,15]];
-const modes={players:'双人对战',bot:'人机对战',solo:'单人练习'};
+const modes={players:'双人对战',bot:'人机对战',solo:'单人练习',chase:'九球追分'};
+const modeIcon=m=>m==='chase'?'trophy':m;
+const nineIds=[1,2,3,4,5,6,7,8,9];
+const CHASE_RACKS=10;
+const chasePoints={big:10,small:7,normal:4};
+const chaseNames={big:'大金',small:'小金',normal:'普胜'};
+const nineOnTable=()=>nineIds.filter(id=>!game.balls[id].sunk);
+const eligibleVisit=()=>!game.balls[1].sunk&&!game.balls[9].sunk;
 const icon=id=>'<svg class="ui" aria-hidden="true"><use href="#'+id+'"/></svg>';
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const touch=matchMedia('(pointer:coarse)').matches;
 const BREAK=90;
 let mode='players',turn=0,round=1,scores=[0,0],shots=0,angle=0,power=BREAK,spin={x:0,y:0};
+let chaseFouls=[0,0],chaseVisit=false;
 let phase='ready',inHand=false,canMove=false,aimGuide=true,sound=true,history=[],shot,handPos;
 let effects=[],animation=0,clock=0,prevTS=0,drawNeeded=true,ai=null,drag=null,notifyUntil=0,dialog=null;
 let scale=1,rotate=false,w=0,h=0,marginX=0,marginY=0,surfaceBacking=2,smoothness=1,pocketScale=1;
@@ -1498,8 +1538,8 @@ const isPC=()=>mode==='bot'&&turn===1;
 const myTurn=()=>phase==='ready'&&!isPC();
 const playerName=i=>mode==='solo'?'你':mode==='bot'?(i?'电脑':'你'):'玩家 '+(i+1);
 const remaining=i=>groups[i].filter(id=>!game.balls[id].sunk);
-const targets=i=>{const ids=remaining(i);return ids.length?ids:[8]};
-const isOpen=()=>shots===0||mode==='solo';
+const targets=i=>{if(mode==='chase')return nineOnTable().slice(0,1);const ids=remaining(i);return ids.length?ids:[8]};
+const isOpen=()=>mode==='solo'||(mode!=='chase'&&shots===0);
 const legal=id=>isOpen()||targets(turn).includes(id);
 
 function resize(){
@@ -1649,7 +1689,7 @@ function icons(){
   for(let i=0;i<2;i++){
     const bar=$('targets'+i);
     bar.replaceChildren();
-    for(const id of [...groups[i],8]){
+    for(const id of (mode==='chase'?nineIds:[...groups[i],8])){
       const span=document.createElement('span'),c=document.createElement('canvas');
       span.className='target';span.title=id+' 号球';span.dataset.id=id;
       c.width=c.height=64;B.icon(c.getContext('2d'),id,32,32,32);span.append(c);bar.append(span);
@@ -1658,6 +1698,16 @@ function icons(){
 }
 function updateBalls(){
   for(let i=0;i<2;i++){
+    if(mode==='chase'){
+      const min=targets(turn)[0];
+      for(const dot of $('targets'+i).children){
+        const id=+dot.dataset.id;
+        dot.classList.toggle('gone',game.balls[id].sunk);
+        dot.classList.toggle('next',i===turn&&id===min);
+      }
+      $('targets'+i).ariaLabel=min?'当前最小球号 '+min:'本局结束';
+      continue;
+    }
     const eight=remaining(i).length===0&&mode!=='solo';
     for(let dot of $('targets'+i).children){
       const id=+dot.dataset.id;
@@ -1674,7 +1724,8 @@ function updateBalls(){
 function refresh(){
   const solo=mode==='solo',pc=isPC(),ready=phase==='ready',canShoot=myTurn()&&!inHand;
   document.body.classList.toggle('practice',solo);
-  $('modeName').textContent=modes[mode];$('modeIcon').setAttribute('href','#'+mode);
+  document.body.classList.toggle('chase',mode==='chase');
+  $('modeName').textContent=modes[mode];$('modeIcon').setAttribute('href','#'+modeIcon(mode));
   for(let i=0;i<2;i++){
     const on=turn===i;
     $('p'+i).classList.toggle('active',on&&!solo&&phase!=='over');
@@ -1682,7 +1733,7 @@ function refresh(){
     $('badge'+i).textContent=!on||solo||phase==='over'?'':inHand?'自由球':!ready?'击球中':pc?'瞄准中':!shots?'开球':'击球';
     $('score'+i).textContent=scores[i];
   }
-  $('roundName').textContent=solo?shots+' 杆':'第 '+round+' 局';
+  $('roundName').textContent=solo?shots+' 杆':mode==='chase'?(round>CHASE_RACKS?'加赛':round+' / '+CHASE_RACKS+' 局'):'第 '+round+' 局';
   $('vs').textContent=solo?'/':'VS';
   updateBalls();
   $('undoBtn').disabled=!history.length||phase==='over';
@@ -1695,6 +1746,7 @@ function refresh(){
   else if(!ready)hint=shot?.first!=null&&shot?.pots.length?'进袋 '+shot.pots.filter(Boolean).length+' 颗球':'等待球停稳';
   else if(pc)hint='电脑正在瞄准';
   else if(inHand)hint='自由球  ·  点击球桌空白处摆放白球';
+  else if(mode==='chase')hint='先碰 '+targets(turn)[0]+' 号球　·　本局犯规 '+chaseFouls[turn]+' / 3';
   else if(touch||innerWidth<=520)hint='点按或拖动瞄准　·　滑动调节力度　·　点击击球';
   else hint=icon('mouse')+'点击或拖动瞄准<span class="mid"></span><kbd>←</kbd><kbd>→</kbd>微调方向<span class="mid"></span><kbd>空格</kbd>击球';
   $('hint').innerHTML=hint;
@@ -1724,28 +1776,34 @@ function nearest(){
 }
 function start(m,advance=false){
   hideDialog();
+  const changed=mode!==m;
   mode=m;
   if(advance)round++;else{scores=[0,0];round=1}
-  turn=mode==='solo'?0:(round-1)%2;
+  turn=mode==='solo'?0:mode==='chase'&&advance?turn:(round-1)%2;
+  chaseFouls=[0,0];chaseVisit=false;
   shots=0;phase='ready';inHand=canMove=false;angle=0;ai=null;history=[];effects=[];shot=null;drag=null;
-  game.rack();setPower(BREAK);setSpin(0,0);notice();refresh();
+  game.rack(mode==='chase'?9:15);
+  if(changed)icons();
+  setPower(BREAK);setSpin(0,0);notice();refresh();
   if(isPC())computer();
 }
 function backup(){
   if(history.length>=40)history.shift();
-  history.push({world:game.save(),turn,shots,angle,power,spin:{...spin},canMove});
+  history.push({world:game.save(),turn,shots,angle,power,spin:{...spin},canMove,scores:[...scores],chaseFouls:[...chaseFouls],chaseVisit});
 }
 function undo(){
   if(!history.length||phase==='over')return;
   const s=history.pop();
   ai=drag=shot=null;effects=[];phase='ready';inHand=false;
   game.load(s.world);turn=s.turn;shots=s.shots;angle=s.angle;canMove=s.canMove;
+  scores=s.scores;chaseFouls=s.chaseFouls;chaseVisit=s.chaseVisit;
   setPower(s.power);setSpin(s.spin.x,s.spin.y);notice('已撤销上一杆',1.25);refresh();
 }
 function fire(cpu=false){
   if(dialog||phase!=='ready'||inHand||cpu!==isPC()||cue.sunk||game.moving())return;
   if(!cpu)backup();
   shot={first:null,pots:[],rail:false,own:targets(turn),opening:!shots,power:power/100,angle,spin};
+  if(mode==='chase')shot.nineBefore=nineOnTable();
   canMove=false;ai=drag=null;phase='wind';animation=0;notice();refresh();
 }
 function strike(){
@@ -1784,7 +1842,73 @@ function adjudicate(s,solo){
   }
   return {win:null,foul,stay:!foul&&s.pots.some(id=>id!==8&&id&&(s.opening||s.own.includes(id)))};
 }
+function adjudicateChase(s,visit){
+  const foul=s.pots.includes(0)?'白球落袋':!s.first?'未碰到目标球':
+    s.first!==s.nineBefore[0]?'先碰错球':!s.rail&&!s.pots.some(Boolean)?'碰球后未触库或进袋':'';
+  if(foul)return {foul,spot:s.pots.includes(9)};
+  const nine=s.pots.indexOf(9);
+  if(nine!==-1){
+    if(s.opening)return {kind:'small'};
+    const clean=s.nineBefore.every(id=>id===9||s.pots.slice(0,nine).includes(id));
+    if(visit==='break')return {kind:clean?'big':'small'};
+    return {kind:visit&&clean?'small':'normal'};
+  }
+  return {stay:s.pots.some(Boolean)};
+}
+function chaseOutcome(points,rack){
+  const delta=points[0]-points[1],left=Math.max(0,CHASE_RACKS-rack);
+  if(Math.abs(delta)>left*chasePoints.big)return {winner:delta>0?0:1,early:left>0};
+  return {winner:null,extra:!delta&&left===0};
+}
+function endChaseRack(winner,label){
+  turn=winner;phase='over';inHand=canMove=false;
+  const result=chaseOutcome(scores,round);
+  const tally='总比分 '+scores.join(' : ');
+  refresh();A.win();
+  if(result.winner!=null){
+    resultPanel(playerName(result.winner)+'赢得比赛',label+' · '+tally+(result.early?' · 超分结束':''),'再赛一场',false);
+  }else{
+    resultPanel('第 '+round+' 局结束',playerName(winner)+' '+label+' · '+tally,result.extra?'进入加赛':'下一局',true);
+  }
+}
+function finishChase(){
+  const out=adjudicateChase(shot,chaseVisit);
+  if(out.kind){
+    const value=chasePoints[out.kind];
+    scores[turn]+=value;
+    endChaseRack(turn,chaseNames[out.kind]+' +'+value);
+    return;
+  }
+  let msg;
+  if(out.foul){
+    const other=1-turn,n=++chaseFouls[turn],value=n===3?2:1;
+    scores[other]+=value;
+    if(n===3){
+      endChaseRack(other,'对手三次犯规 +2');
+      return;
+    }
+    if(out.spot&&!game.spotNine()){
+      const p=freeSpace(700,250,true);
+      Object.assign(game.balls[9],p,{vx:0,vy:0,sx:0,sy:0,spin:0,sunk:false});
+    }
+    turn=other;
+    inHand=canMove=true;
+    handPos=freeSpace(250,250);
+    chaseVisit=eligibleVisit();
+    msg=out.foul+'（'+n+'/3） · '+playerName(turn)+' +1 / 自由球'+(out.spot?' · 9 号复位':'');
+  }else if(out.stay){
+    if(shot.opening)chaseVisit='break';
+    msg=playerName(turn)+' 继续击球';
+  }else{
+    turn=1-turn;chaseVisit=eligibleVisit();
+    msg=playerName(turn)+' 击球';
+  }
+  phase='ready';
+  if(!inHand)nearest();
+  notice(msg,2.6);setPower(48);refresh();
+}
 function finish(){
+  if(mode==='chase'){finishChase();return}
   const solo=mode==='solo',out=adjudicate(shot,solo);
   if(out.win!=null){
     if(!solo)scores[out.win]++;
@@ -1978,8 +2102,8 @@ function confirmStart(m){
 $('resetBtn').onclick=()=>{A.tap();confirmStart(mode)};
 $('modeBtn').onclick=()=>{
   A.tap();
-  const tips={players:'两人在同一台设备上轮流击球',bot:'和电脑打一场八球对局',solo:'不限球序，练习走位和清台'};
-  panel('mode','游戏模式',Object.keys(modes).map(m=>'<button class="option '+(mode===m?'chosen':'')+'" data-mode="'+m+'">'+icon(m)+'<span>'+modes[m]+'<small>'+tips[m]+'</small></span>'+(mode===m?icon('check'):'')+'</button>').join(''));
+  const tips={players:'两人在同一台设备上轮流击球',bot:'和电脑打一场八球对局',solo:'不限球序，练习走位和清台',chase:'本地双人 · 独牙 10 / 7 / 4 计分'};
+  panel('mode','游戏模式',Object.keys(modes).map(m=>'<button class="option '+(mode===m?'chosen':'')+'" data-mode="'+m+'">'+icon(modeIcon(m))+'<span>'+modes[m]+'<small>'+tips[m]+'</small></span>'+(mode===m?icon('check'):'')+'</button>').join(''));
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
     A.tap();if(mode===b.dataset.mode)hideDialog();else confirmStart(b.dataset.mode);
   });
@@ -1989,7 +2113,10 @@ $('helpBtn').onclick=()=>{
   panel('rules','玩法说明','<article>'+
     '<p><b>瞄准与击球　</b>在桌面上点击或拖动来瞄准，松开后保持方向。拖动滑块调节力度，再点「击球」。白圈表示母球的预计接触位置，红叉表示可能先碰错球。</p>'+
     '<p><b>杆法　</b>在白球上选择击打点。上方打跟杆，下方打缩杆，左右加塞会影响碰库后的方向。每杆后恢复中心点。</p>'+
-    (mode==='solo'?'<p><b>单人练习　</b>按任意顺序打进全部 15 颗球。白球落袋后可在桌面上重新摆放。试试用更少的杆数清台。</p>':
+    (mode==='chase'?'<p><b>独牙九球追分　</b>每杆先碰台面上号码最小的球。开球后不断杆清台为大金（10 分）；合法开球进 9 号、开球连杆过程中传进 9 号，或上手时台面有 1 号和 9 号并一杆清台，为小金（7 分）；其他合法进 9 号为普胜（4 分）。</p>'+
+    '<p><b>犯规与比赛　</b>同局前两次犯规各给对手 1 分并交出自由球，犯规进 9 号会复位；第三次给对手 2 分并结束本局。胜方开球；打满 10 局比较总分，超分提前结束，同分加赛。</p>'+
+    '<p><b>网页版范围　</b>采用独牙计分，开球按基本犯规判定，不包含裁判制开球过线、限时或让球。</p>':
+    mode==='solo'?'<p><b>单人练习　</b>按任意顺序打进全部 15 颗球。白球落袋后可在桌面上重新摆放。试试用更少的杆数清台。</p>':
     '<p><b>简化八球　</b>左方打全色球（1–7），右方打花色球（9–15）。开球时可先碰任意球，打进彩球即可继续，黑 8 进袋会复位。之后先碰本组球，打进本组球可连杆。</p>'+
     '<p><b>犯规　</b>白球落袋、未碰球、先碰错球，或碰球后没有球进袋也没有球触库，对方都能自由摆放白球。点空白处摆球，还可以拖动白球调整。</p>'+
     '<p><b>获胜　</b>清完本组球后，下一杆合法打进黑 8 即获胜。提前或犯规打进黑 8 判负。中间的比分记录胜局数，下一局轮换开球。</p>')+
@@ -2016,9 +2143,9 @@ $('spinBtn').onclick=()=>{
   $('applyBtn').onclick=()=>{setSpin(x,y);hideDialog();A.tap()};
   preview();
 };
-function resultPanel(title,reason){
-  panel('result',title,'<p style="text-align:center">'+reason+'</p><div class="row"><button id="newMode" class="neutral">选择模式</button><button id="next" class="gold">再来一局</button></div>','trophy');
-  $('next').onclick=()=>start(mode,true);
+function resultPanel(title,reason,nextLabel='再来一局',advance=true){
+  panel('result',title,'<p style="text-align:center">'+reason+'</p><div class="row"><button id="newMode" class="neutral">选择模式</button><button id="next" class="gold">'+nextLabel+'</button></div>','trophy');
+  $('next').onclick=()=>start(mode,advance);
   $('newMode').onclick=()=>{start(mode);$('modeBtn').click()};
 }
 window.addEventListener('resize',()=>{resize();refresh()});
