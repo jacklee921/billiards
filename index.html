@@ -73,11 +73,8 @@ body:not(.practice) .player:not(.active){opacity:.54}
 .target{position:relative;display:block;width:1.42em;height:1.42em;border-radius:100%;background:#050d0d;box-shadow:0px 1px 2px #ffffff18,0 2px 4px #0006,inset 0 2px 5px #000}
 .target canvas{width:100%;height:100%;transition:opacity .3s,transform .3s}
 .target.gone canvas{opacity:0;transform:scale(.45)}
-.target.next{outline:1px solid #efc275;outline-offset:2px}
 .chase .round{letter-spacing:0}
 .chase .round:before,.chase .round:after{display:none}
-.chase .target{width:min(1.25em,2.25vw);height:min(1.25em,2.25vw)}
-.chase .targets{gap:.18em}
 #centerScore{position:absolute;left:50%;transform:translateX(-50%);text-align:center;display:flex;align-items:center;flex-direction:column;gap:.27em}
 .round{color:#dac39c;font-size:.83em;letter-spacing:.14em;gap:.95em;justify-content:center;white-space:nowrap}
 .round:before,.round:after{content:"";height:1px;width:2.7em;background:linear-gradient(90deg,transparent,#cfac70a3)}
@@ -1694,7 +1691,9 @@ function icons(){
   for(let i=0;i<2;i++){
     const bar=$('targets'+i);
     bar.replaceChildren();
-    for(const id of (mode==='chase'?nineIds:[...groups[i],8])){
+    bar.hidden=mode==='chase';
+    if(bar.hidden)continue;
+    for(const id of [...groups[i],8]){
       const span=document.createElement('span'),c=document.createElement('canvas');
       span.className='target';span.title=id+' 号球';span.dataset.id=id;
       c.width=c.height=64;B.icon(c.getContext('2d'),id,32,32,32);span.append(c);bar.append(span);
@@ -1702,17 +1701,8 @@ function icons(){
   }
 }
 function updateBalls(){
+  if(mode==='chase')return;
   for(let i=0;i<2;i++){
-    if(mode==='chase'){
-      const min=targets(turn)[0];
-      for(const dot of $('targets'+i).children){
-        const id=+dot.dataset.id;
-        dot.classList.toggle('gone',game.balls[id].sunk);
-        dot.classList.toggle('next',i===turn&&id===min);
-      }
-      $('targets'+i).ariaLabel=min?'当前最小球号 '+min:'本局结束';
-      continue;
-    }
     const eight=remaining(i).length===0&&mode!=='solo';
     for(let dot of $('targets'+i).children){
       const id=+dot.dataset.id;
