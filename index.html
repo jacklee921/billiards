@@ -227,7 +227,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
 #power{background:transparent;height:2.2em;box-shadow:none;position:relative;z-index:1}
 </style>
 </head>
-<body>
+<body class="chase">
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
 <linearGradient id="brass" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#fff4ca"/><stop offset=".46" stop-color="#e8c689"/><stop offset=".75" stop-color="#c79249"/><stop offset="1" stop-color="#fee0a3"/></linearGradient>
@@ -279,7 +279,7 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       <div class="brand-text"><h1>滴滴台球</h1><div class="brand-en" aria-label="didi billiards"><span>d</span><span>i</span><span>d</span><span>i</span><span>&nbsp;</span><span>b</span><span>i</span><span>l</span><span>l</span><span>i</span><span>a</span><span>r</span><span>d</span><span>s</span></div></div>
     </div>
     <nav aria-label="游戏菜单">
-      <button id="modeBtn" aria-label="选择游戏模式" aria-haspopup="dialog"><svg class="ui"><use id="modeIcon" href="#players"/></svg><span id="modeName">双人对战</span><svg class="ui down"><use href="#chevron"/></svg></button>
+      <button id="modeBtn" aria-label="选择游戏模式" aria-haspopup="dialog"><svg class="ui"><use id="modeIcon" href="#trophy"/></svg><span id="modeName">九球追分</span><svg class="ui down"><use href="#chevron"/></svg></button>
       <i class="sep"></i>
       <button class="tool" id="soundBtn" aria-label="关闭音效" title="关闭音效"><svg class="ui"><use id="soundIcon" href="#sound"/></svg></button>
       <button class="tool" id="helpBtn" aria-label="玩法说明" title="玩法说明"><svg class="ui"><use href="#help"/></svg></button>
@@ -293,18 +293,18 @@ kbd{font:inherit;font-size:.92em;line-height:1.2;color:#b9c6bf;padding:.06em .47
       <div class="portrait"><svg viewBox="0 0 100 100"><use href="#lion"/></svg></div>
       <div class="player-inner">
         <div class="nameline"><span class="name" id="name0">玩家 1</span><span class="badge" id="badge0"></span></div>
-        <div class="targets" id="targets0"></div>
+        <div class="targets" id="targets0" hidden></div>
       </div>
     </div>
     <div id="centerScore">
-      <div class="round"><span id="roundName">第 1 局</span></div>
+      <div class="round"><span id="roundName">1 / 10 局</span></div>
       <div class="scores"><span id="score0">0</span><em id="vs">VS</em><span id="score1">0</span></div>
     </div>
     <div id="p1" class="player">
       <div class="portrait"><svg viewBox="0 0 100 100"><use href="#wolf"/></svg></div>
       <div class="player-inner">
         <div class="nameline"><span class="name" id="name1">玩家 2</span><span class="badge" id="badge1"></span></div>
-        <div class="targets" id="targets1"></div>
+        <div class="targets" id="targets1" hidden></div>
       </div>
     </div>
   </div>
@@ -1527,7 +1527,8 @@ const icon=id=>'<svg class="ui" aria-hidden="true"><use href="#'+id+'"/></svg>';
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const touch=matchMedia('(pointer:coarse)').matches;
 const BREAK=90,BREAK_X=PoolPhysics.BREAK_X,TABLE_H=PoolPhysics.H;
-let mode='players',turn=0,round=1,scores=[0,0],shots=0,angle=0,power=BREAK,spin={x:0,y:0};
+const DEFAULT_MODE='chase';
+let mode=DEFAULT_MODE,turn=0,round=1,scores=[0,0],shots=0,angle=0,power=BREAK,spin={x:0,y:0};
 let chaseFouls=[0,0],chaseVisit=false;
 let phase='ready',inHand=false,canMove=false,aimGuide=true,sound=true,history=[],shot,handPos;
 let effects=[],animation=0,clock=0,prevTS=0,drawNeeded=true,ai=null,drag=null,notifyUntil=0,dialog=null;
